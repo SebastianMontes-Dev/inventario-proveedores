@@ -1,92 +1,109 @@
-<div align="center">
-  <h1>📦 Inventario de Proveedores</h1>
-  <p><strong>Plataforma Empresarial Integral para la Gestión de Proveedores</strong></p>
-  
-  <p>
-    <img src="https://img.shields.io/badge/Estado-Activo-success?style=for-the-badge" alt="Estado del Proyecto" />
-    <img src="https://img.shields.io/badge/Versi%C3%B3n-1.0.0-blue?style=for-the-badge" alt="Versión" />
-    <img src="https://img.shields.io/badge/Licencia-MIT-green?style=for-the-badge" alt="Licencia" />
-  </p>
+# Inventario de Proveedores
 
-  <p>
-    <img src="https://img.shields.io/badge/Spring_Boot-3.5.14-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white" alt="Spring Boot" />
-    <img src="https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=java&logoColor=white" alt="Java 17" />
-    <img src="https://img.shields.io/badge/Angular-17-DD0031?style=for-the-badge&logo=angular&logoColor=white" alt="Angular 17" />
-    <img src="https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL" />
-    <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" />
-  </p>
-</div>
+**Sistema web para gestionar productos, proveedores, precios y órdenes de compra.** Lleva el stock al día con cada entrada y salida, deja registro de cada movimiento y controla quién puede hacer qué según su rol.
 
-<hr />
+![Java 17](https://img.shields.io/badge/Java-17-007396?logo=openjdk&logoColor=white)
+![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot-3.5-6DB33F?logo=springboot&logoColor=white)
+![Angular 17](https://img.shields.io/badge/Angular-17-DD0031?logo=angular&logoColor=white)
+![MySQL 8](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Licencia MIT](https://img.shields.io/badge/licencia-MIT-0F766E)
 
-## 📖 Descripción del Proyecto
+> Proyecto de aprendizaje full stack: API REST en Spring Boot y SPA en Angular, en un mismo repositorio.
 
-**Inventario de Proveedores** es una solución tecnológica integral diseñada para simplificar y optimizar la administración del ciclo de vida de los proveedores de una organización. Con un enfoque en la escalabilidad, la seguridad y una experiencia de usuario moderna, este sistema centraliza todos los datos críticos y facilita el control riguroso del inventario.
+## El problema
 
----
+En muchos negocios pequeños el inventario y las compras se llevan en hojas de cálculo: no se sabe con certeza cuánto stock queda, a qué precio vendió cada proveedor la última vez ni en qué estado está una orden. Este sistema centraliza esa información y actualiza el inventario a partir de las operaciones reales, no de ajustes manuales.
 
-## 🏗️ Arquitectura de la Solución
+## Qué hace
 
-El sistema está estructurado mediante una arquitectura robusta de capas distribuidas:
+- **Productos y stock.** Catálogo con stock actual y stock mínimo; la base rechaza cantidades negativas.
+- **Proveedores y precios.** Registro de proveedores (con NIT obligatorio) e historial de precios por proveedor y producto; el último precio conocido autocompleta las órdenes.
+- **Órdenes de compra.** Ciclo completo `BORRADOR → ENVIADA → RECIBIDA_PARCIAL → RECIBIDA` (o `CANCELADA`). Al recibir una orden, el stock se actualiza solo.
+- **Entradas, salidas y movimientos.** Cada cambio de inventario queda como un movimiento consultable, con filtros por fecha.
+- **Panel de control.** Indicadores calculados en el servidor (`/api/v1/dashboard`).
+- **Usuarios y roles.** Tres roles (`ADMIN`, `GERENTE`, `ALMACENISTA`) con permisos por endpoint (`@PreAuthorize`).
+- **Correos.** Plantillas Thymeleaf para bienvenida, alerta de stock bajo y orden despachada.
 
-- ⚙️ **Lado del Servidor (API RESTful):** Desarrollado en **Java 17** con el entorno de trabajo **Spring Boot**. Incorpora **Spring Security** y **JWT** para la autenticación segura, **Spring Data JPA** para la persistencia de datos y validaciones estrictas de información.
-- 🎨 **Lado del Cliente (Aplicación de Página Única):** Construido sobre **Angular 17** utilizando **Angular Material** para asegurar una interfaz consistente, adaptable a múltiples dispositivos y altamente accesible.
-- 🗄️ **Base de Datos:** **MySQL 8** gestionado y desplegado de manera automatizada a través de contenedores **Docker**.
-- 📚 **Documentación de la API:** Generada automáticamente y de forma interactiva mediante **SpringDoc OpenAPI (Swagger)**.
+## Arquitectura
 
----
+**Monorepo** con tres partes:
 
-## 🚀 Inicio Rápido
-
-Desplegar el proyecto en un entorno local es un proceso sumamente sencillo gracias al uso de **Docker Compose**.
-
-### 1️⃣ Requisitos Previos
-
-Asegúrese de contar con las siguientes herramientas:
-- 🐳 [Docker](https://www.docker.com/) y Docker Compose instalados en su sistema.
-- ☕ **JDK 17** y 🟢 **Node.js (v18+)** instalados (únicamente si desea ejecutar la aplicación en modo de desarrollo nativo sin contenedores).
-
-### 2️⃣ Inicializar la Base de Datos
-
-Ejecute el siguiente comando en el directorio raíz del proyecto para iniciar el contenedor de MySQL con sus respectivos esquemas y datos iniciales:
-
-```bash
-docker-compose up -d
+```
+backend/    API REST en Spring Boot: controller → service → repository
+frontend/   SPA en Angular 17 con componentes standalone y carga diferida por módulo
+db/         esquema, datos semilla y scripts de mantenimiento de MySQL
 ```
 
-### 3️⃣ Iniciar el Lado del Servidor
+- **Backend.** Diez controladores (`/api/v1/...`) que solo validan y delegan; la lógica de negocio vive en los servicios y la persistencia en repositorios Spring Data JPA. Los errores se responden desde un manejador global.
+- **Autenticación.** JWT guardado en una cookie `HttpOnly` (no accesible desde JavaScript). Al iniciar, el frontend revalida la sesión contra el backend.
+- **Base de datos.** El esquema lo gobiernan los scripts de `db/` (`schema.sql` y `data.sql` se cargan al crear el contenedor); Hibernate solo valida.
 
-Navegue al directorio `/backend` y ejecute:
+## Tecnologías
+
+| Capa | Tecnología |
+|---|---|
+| Backend | Java 17, Spring Boot 3.5 (Web, Data JPA, Security, Validation), JJWT, Thymeleaf, Maven |
+| Frontend | Angular 17, Angular Material, RxJS, TypeScript |
+| Datos | MySQL 8, H2 para pruebas |
+| Documentación de la API | SpringDoc OpenAPI (Swagger UI) |
+| Calidad | JUnit 5, Spring Security Test, Jest |
+| Infraestructura | Docker Compose |
+| CI | GitHub Actions: un flujo para el backend y otro para el frontend |
+
+## Cómo levantarlo
+
+Requisitos: **Docker Desktop**, **JDK 17**, **Maven 3.9+** y **Node.js 18+**.
+
+1. Base de datos (MySQL queda en el puerto **3307** del equipo, no el 3306):
+
+   ```bash
+   docker compose up -d
+   ```
+
+2. Backend. Necesita la variable `JWT_SECRET` (al menos 32 caracteres); la plantilla está en [`backend/.env.example`](backend/.env.example).
+
+   ```bash
+   cd backend
+   mvn spring-boot:run
+   ```
+
+3. Frontend:
+
+   ```bash
+   cd frontend
+   npm install
+   npm start
+   ```
+
+| Servicio | Dirección |
+|---|---|
+| Aplicación web | http://localhost:4200 |
+| API | http://localhost:8080/api/v1 |
+| Swagger UI | http://localhost:8080/swagger-ui.html |
+
+Los datos semilla crean un usuario administrador (`admin@inventario.local`). Si hace falta restablecer su clave, está el script [`db/reset-admin-password.sql`](db/reset-admin-password.sql).
+
+## Pruebas
 
 ```bash
-cd backend
-./mvnw spring-boot:run
+cd backend && mvn test     # unitarias y de integración, con H2 en memoria (sin Docker)
+cd frontend && npm test    # Jest
 ```
-> 💡 *Nota: El servidor se iniciará por defecto en `http://localhost:8080`. Puede consultar la documentación de Swagger en `http://localhost:8080/swagger-ui.html`.*
 
-### 4️⃣ Iniciar el Lado del Cliente
+El CI de GitHub Actions corre las dos suites en cada cambio.
 
-Navegue al directorio `/frontend`, instale las dependencias necesarias e inicie el servidor de desarrollo:
+## Documentación
 
-```bash
-cd frontend
-npm install
-npm start
-```
-> 💡 *Nota: Acceda a la plataforma desde su navegador en `http://localhost:4200`.*
+- [Notas de la API](docs/openapi-notes.md) y [colección de Postman](docs/postman_collection.json)
+- [Guía de contribución](CONTRIBUTING.md)
+- [Historial de cambios](CHANGELOG.md)
+- [Hoja de ruta](ROADMAP.md)
 
----
+## Estado del proyecto
 
-## 🤝 Contribuciones
+Funcional: la API y la SPA cubren productos, proveedores, precios, órdenes, movimientos, usuarios y panel de control. Lo que sigue (evaluación de proveedores, exportación a CSV y PDF, gráficos, pruebas de punta a punta) está en la [hoja de ruta](ROADMAP.md).
 
-¡Todas las contribuciones son bienvenidas y valoradas! Por favor, revise el archivo [CONTRIBUTING.md](CONTRIBUTING.md) para conocer nuestros lineamientos de colaboración, o abra una *incidencia* para discutir cualquier mejora propuesta o reportar algún *error*.
+## Licencia
 
----
-
-## 📄 Licencia
-
-Este proyecto se distribuye bajo los términos de la **Licencia MIT**. Para obtener información más detallada, consulte el archivo [LICENSE](LICENSE).
-
-<div align="center">
-  <sub>Construido con ❤️ para optimizar la gestión empresarial.</sub>
-</div>
+Distribuido bajo la licencia MIT. Ver [`LICENSE`](LICENSE).
